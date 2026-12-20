@@ -28,7 +28,12 @@
   </nav>
 
   <div class="sidebar-bottom">
-    <div class="user-box">
+    <a
+      href="/korisnik/profil"
+      class="user-box <%= aktivno === 'profil' ? 'active' : '' %>"
+      title="Moj profil"
+      aria-label="Moj profil"
+    >
       <div class="avatar">
         <%= korisnik.ime.charAt(0) %><%= korisnik.prezime.charAt(0) %>
       </div>
@@ -38,7 +43,7 @@
         >
         <span class="user-org"><%= korisnik.ustanova %></span>
       </div>
-    </div>
+    </a>
     <a href="/odjava" class="btn-odjava">Odjavi se</a>
   </div>
 </aside>

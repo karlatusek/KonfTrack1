@@ -65,9 +65,40 @@ router.post("/api/auth/token", authController.token);
  *         description: Nedostaje ili je neispravan token
  */
 router.get("/api/me", requireLogin, authController.me);
+
+/**
+ * @openapi
+ * /api/me:
+ *   put:
+ *     summary: Ažuriranje vlastitog profila (ime, prezime, ustanova, ORCID, ekspertiza)
+ *     tags: [Auth]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               firstName: { type: string }
+ *               lastName: { type: string }
+ *               institution: { type: string }
+ *               orcidId: { type: string }
+ *               expertise: { type: array, items: { type: string } }
+ *     responses:
+ *       200:
+ *         description: Ažurirani profil
+ *       400:
+ *         description: Neispravni podaci
+ *       409:
+ *         description: ORCID je već povezan s drugim računom
+ */
+router.put("/api/me", requireLogin, authController.updateMe);
 // PREDAJA RADA
 router.get("/korisnik/predaja", requireLogin, authController.predaja);
 router.get("/korisnik/moji-radovi", requireLogin, authController.mojiRadovi);
 router.get("/korisnik", requireLogin, authController.profile);
+router.get("/korisnik/profil", requireLogin, authController.profilStranica);
 router.get("/korisnik/program", requireLogin, authController.program);
 module.exports = router;

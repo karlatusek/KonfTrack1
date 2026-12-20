@@ -1,0 +1,77 @@
+<%- include('head', { naslov: 'Moj profil' }) %>
+<%- include('sidebar', { aktivno: 'profil' }) %>
+
+<header class="page-header">
+  <h1>Moj profil</h1>
+  <p>Pregledajte i ažurirajte svoje osobne podatke.</p>
+</header>
+
+<div id="poruka" class="alert" role="status" aria-live="polite" hidden></div>
+
+<section class="grid grid-2-1">
+  <form class="card form" id="profilForm" novalidate>
+    <fieldset id="profilFieldset" disabled>
+      <div class="card-head">
+        <h3>Osobni podaci</h3>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="ime">Ime</label>
+          <input id="ime" type="text" maxlength="100" autocomplete="given-name" required>
+          <small class="field-error" id="greskaIme"></small>
+        </div>
+
+        <div class="field">
+          <label for="prezime">Prezime</label>
+          <input id="prezime" type="text" maxlength="100" autocomplete="family-name" required>
+          <small class="field-error" id="greskaPrezime"></small>
+        </div>
+
+        <div class="field full">
+          <label for="ustanova">Ustanova</label>
+          <input id="ustanova" type="text" maxlength="250" autocomplete="organization" placeholder="npr. Fakultet elektrotehnike i računarstva">
+        </div>
+
+        <div class="field full">
+          <label for="orcid">ORCID identifikator</label>
+          <input id="orcid" type="text" maxlength="40" inputmode="text" placeholder="0000-0000-0000-0000">
+          <small class="muted" id="orcidPomoc">Format: 0000-0000-0000-0000 (zadnja znamenka može biti X).</small>
+          <small class="field-error" id="greskaOrcid"></small>
+        </div>
+
+        <div class="field full">
+          <label for="ekspertizaUnos">Područja ekspertize (ključne riječi)</label>
+          <div class="chips-input" id="chipsInput">
+            <div class="chips" id="chips"></div>
+            <input id="ekspertizaUnos" type="text" maxlength="50" placeholder="Upišite pojam i pritisnite Enter">
+          </div>
+          <small class="muted">Dodajte Enterom ili zarezom, npr. „strojno učenje“, „obrada signala“.</small>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="odustani">Odustani</button>
+        <button type="submit" class="btn btn-primary" id="spremi">Spremi promjene</button>
+      </div>
+    </fieldset>
+  </form>
+
+  <aside class="card">
+    <h3>Korisnički račun</h3>
+    <div class="list-item">
+      <span class="muted">E-pošta</span><br>
+      <span id="profilEmail">—</span>
+    </div>
+    <div class="list-item">
+      <span class="muted">Uloga u sustavu</span><br>
+      <span class="badge badge-uloga" id="profilUloga">—</span>
+    </div>
+    <p class="notice">
+      Administrativne ovlasti ne možete mijenjati sami. Za promjenu se obratite administratoru platforme.
+    </p>
+  </aside>
+</section>
+
+<script src="/registriraniKorisnik/profil.js" defer></script>
+<%- include('footer') %>
