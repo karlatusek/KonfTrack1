@@ -732,3 +732,8 @@ body {
     flex: none;
   }
 }
+
+input.invalid {
+  border-color: #c0392b;
+  background: #fdecec;
+}

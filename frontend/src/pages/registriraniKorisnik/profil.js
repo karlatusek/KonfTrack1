@@ -1,287 +1,303 @@
-const forma = document.getElementById("profilForm");
-const polje = document.getElementById("profilFieldset");
-const poruka = document.getElementById("poruka");
+(() => {
+  const ORCID_RE = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/;
+  const MAX_EXPERTISE = 20;
+  const MAX_EXPERTISE_LEN = 50;
 
-const inIme = document.getElementById("ime");
-const inPrezime = document.getElementById("prezime");
-const inUstanova = document.getElementById("ustanova");
-const inOrcid = document.getElementById("orcid");
-const inEkspertiza = document.getElementById("ekspertizaUnos");
-const chipsEl = document.getElementById("chips");
-const chipsInput = document.getElementById("chipsInput");
+  const form = document.getElementById("profilForm");
+  const fieldset = document.getElementById("profilFieldset");
+  const porukaEl = document.getElementById("poruka");
+  const spremiBtn = document.getElementById("spremi");
+  const odustaniBtn = document.getElementById("odustani");
 
-const MAX_KLJUCNIH = 20;
-const ORCID_RE = /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/;
+  const imeEl = document.getElementById("ime");
+  const prezimeEl = document.getElementById("prezime");
+  const ustanovaEl = document.getElementById("ustanova");
+  const orcidEl = document.getElementById("orcid");
+  const orcidPomocEl = document.getElementById("orcidPomoc");
 
-let spremljeno = null; // zadnje stanje profila sa servera
-let kljucneRijeci = [];
+  const greskaImeEl = document.getElementById("greskaIme");
+  const greskaPrezimeEl = document.getElementById("greskaPrezime");
+  const greskaOrcidEl = document.getElementById("greskaOrcid");
 
-// ---------- pomoćne funkcije ----------
+  const chipsInput = document.getElementById("chipsInput");
+  const chipsList = document.getElementById("chips");
+  const ekspertizaUnos = document.getElementById("ekspertizaUnos");
 
-function prikaziPoruku(tekst, vrsta) {
-  poruka.textContent = tekst;
-  poruka.className = "alert alert-" + vrsta;
-  poruka.hidden = false;
-  poruka.scrollIntoView({ behavior: "smooth", block: "nearest" });
-}
+  const profilEmailEl = document.getElementById("profilEmail");
+  const profilUlogaEl = document.getElementById("profilUloga");
 
-function sakrijPoruku() {
-  poruka.hidden = true;
-}
+  let initialProfile = null;
+  let expertise = [];
 
-function postaviGresku(inputEl, errorId, tekst) {
-  document.getElementById(errorId).textContent = tekst || "";
-  inputEl.classList.toggle("invalid", Boolean(tekst));
-}
+  function prikaziPoruku(tip, tekst) {
+    if (!porukaEl) return;
+    porukaEl.className = `alert alert-${tip}`;
+    porukaEl.textContent = tekst;
+    porukaEl.hidden = false;
+  }
 
-function normalizirajOrcid(v) {
-  return v
-    .trim()
-    .replace(/^https?:\/\/(www\.)?orcid\.org\//i, "")
-    .toUpperCase();
-}
+  function sakrijPoruku() {
+    if (!porukaEl) return;
+    porukaEl.hidden = true;
+    porukaEl.textContent = "";
+  }
 
-// ---------- ključne riječi (chipovi) ----------
+  function postaviGreskuPolja(inputEl, greskaEl, poruka) {
+    if (inputEl) inputEl.classList.toggle("invalid", Boolean(poruka));
+    if (greskaEl) greskaEl.textContent = poruka || "";
+  }
 
-function iscrtajChipove() {
-  chipsEl.innerHTML = "";
-  kljucneRijeci.forEach(function (rijec, i) {
-    const chip = document.createElement("span");
-    chip.className = "chip";
-    chip.appendChild(document.createTextNode(rijec));
+  function ocistiGreske() {
+    postaviGreskuPolja(imeEl, greskaImeEl, "");
+    postaviGreskuPolja(prezimeEl, greskaPrezimeEl, "");
+    postaviGreskuPolja(orcidEl, greskaOrcidEl, "");
+  }
 
-    const x = document.createElement("button");
-    x.type = "button";
-    x.className = "chip-x";
-    x.setAttribute("aria-label", "Ukloni „" + rijec + "“");
-    x.textContent = "×";
-    x.addEventListener("click", function () {
-      kljucneRijeci.splice(i, 1);
-      iscrtajChipove();
+  function normalizeOrcid(value) {
+    return String(value || "")
+      .trim()
+      .replace(/^https?:\/\/(www\.)?orcid\.org\//i, "")
+      .toUpperCase();
+  }
+
+  function renderChips() {
+    chipsList.innerHTML = "";
+    expertise.forEach((item, index) => {
+      const chip = document.createElement("span");
+      chip.className = "chip";
+
+      const label = document.createElement("span");
+      label.textContent = item;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip-x";
+      btn.setAttribute("aria-label", `Ukloni ${item}`);
+      btn.textContent = "×";
+      btn.addEventListener("click", () => {
+        expertise.splice(index, 1);
+        renderChips();
+      });
+
+      chip.appendChild(label);
+      chip.appendChild(btn);
+      chipsList.appendChild(chip);
     });
-
-    chip.appendChild(x);
-    chipsEl.appendChild(chip);
-  });
-}
-
-function dodajKljucnu(tekst) {
-  const rijec = tekst.trim();
-  if (!rijec) return;
-
-  const postoji = kljucneRijeci.some(function (r) {
-    return r.toLowerCase() === rijec.toLowerCase();
-  });
-  if (postoji) return;
-
-  if (kljucneRijeci.length >= MAX_KLJUCNIH) {
-    prikaziPoruku("Najviše " + MAX_KLJUCNIH + " područja ekspertize.", "error");
-    return;
   }
 
-  kljucneRijeci.push(rijec);
-  iscrtajChipove();
-}
+  function addExpertiseFromInput() {
+    const rawParts = ekspertizaUnos.value.split(",");
+    let added = false;
 
-inEkspertiza.addEventListener("keydown", function (e) {
-  if (e.key === "Enter" || e.key === ",") {
-    e.preventDefault();
-    dodajKljucnu(inEkspertiza.value);
-    inEkspertiza.value = "";
-  } else if (
-    e.key === "Backspace" &&
-    inEkspertiza.value === "" &&
-    kljucneRijeci.length
-  ) {
-    kljucneRijeci.pop();
-    iscrtajChipove();
-  }
-});
-
-// zalijepljeni popis odvojen zarezima
-inEkspertiza.addEventListener("paste", function (e) {
-  const tekst = (e.clipboardData || window.clipboardData).getData("text");
-  if (tekst.includes(",")) {
-    e.preventDefault();
-    tekst.split(",").forEach(dodajKljucnu);
-  }
-});
-
-// gubitak fokusa također dodaje upisani pojam
-inEkspertiza.addEventListener("blur", function () {
-  dodajKljucnu(inEkspertiza.value);
-  inEkspertiza.value = "";
-});
-
-// klik bilo gdje u okviru fokusira unos
-chipsInput.addEventListener("click", function () {
-  inEkspertiza.focus();
-});
-
-// ---------- punjenje forme ----------
-
-function popuniFormu(p) {
-  inIme.value = p.firstName || "";
-  inPrezime.value = p.lastName || "";
-  inUstanova.value = p.institution || "";
-  inOrcid.value = p.orcidId || "";
-  kljucneRijeci = (p.expertise || []).slice();
-  iscrtajChipove();
-
-  // korisnik koji se prijavljuje ORCID-om ne smije mijenjati identifikator
-  inOrcid.readOnly = Boolean(p.orcidLocked);
-  if (p.orcidLocked) {
-    document.getElementById("orcidPomoc").textContent =
-      "Prijavljeni ste putem ORCID-a pa se identifikator ne može mijenjati.";
-  }
-
-  document.getElementById("profilEmail").textContent =
-    p.email || "— (nije postavljena)";
-  const uloga = document.getElementById("profilUloga");
-  uloga.textContent = p.isAdmin ? "Administrator" : "Korisnik";
-
-  postaviGresku(inIme, "greskaIme", "");
-  postaviGresku(inPrezime, "greskaPrezime", "");
-  postaviGresku(inOrcid, "greskaOrcid", "");
-}
-
-function osvjeziSidebar(p) {
-  const avatar = document.querySelector(".user-box .avatar");
-  const ime = document.querySelector(".user-box .user-name");
-  const org = document.querySelector(".user-box .user-org");
-  if (avatar) {
-    avatar.textContent =
-      (p.firstName || "").charAt(0) + (p.lastName || "").charAt(0);
-  }
-  if (ime) ime.textContent = p.firstName + " " + p.lastName;
-  if (org) org.textContent = p.institution || "";
-}
-
-// ---------- učitavanje ----------
-
-async function ucitaj() {
-  try {
-    const res = await fetch("/api/me?t=" + Date.now(), {
-      credentials: "include",
-      cache: "no-store",
-    });
-
-    if (res.status === 401) {
-      window.location.href = "/login";
-      return;
+    for (const part of rawParts) {
+      const cleaned = part.trim().slice(0, MAX_EXPERTISE_LEN);
+      if (!cleaned) continue;
+      if (expertise.length >= MAX_EXPERTISE) {
+        prikaziPoruku(
+          "error",
+          `Možete dodati najviše ${MAX_EXPERTISE} područja ekspertize.`,
+        );
+        break;
+      }
+      if (!expertise.includes(cleaned)) {
+        expertise.push(cleaned);
+        added = true;
+      }
     }
-    if (!res.ok) {
-      prikaziPoruku(
-        "Profil se trenutno ne može učitati (" + res.status + ").",
-        "error",
+
+    if (added) {
+      renderChips();
+    }
+    ekspertizaUnos.value = "";
+  }
+
+  function fillForm(profile) {
+    initialProfile = profile;
+    imeEl.value = profile.firstName || "";
+    prezimeEl.value = profile.lastName || "";
+    ustanovaEl.value = profile.institution || "";
+    orcidEl.value = profile.orcidId || "";
+
+    const isLocked = Boolean(profile.orcidLocked);
+    orcidEl.readOnly = isLocked;
+    if (orcidPomocEl) {
+      orcidPomocEl.textContent = isLocked
+        ? "Prijavljeni ste putem ORCID-a pa se identifikator ne može mijenjati."
+        : "Format: 0000-0000-0000-0000 (zadnja znamenka može biti X).";
+    }
+
+    profilEmailEl.textContent = profile.email || "—";
+    profilUlogaEl.textContent = profile.isAdmin ? "Administrator" : "Korisnik";
+
+    expertise = Array.isArray(profile.expertise) ? [...profile.expertise] : [];
+    renderChips();
+    ocistiGreske();
+  }
+
+  function validirajFormu() {
+    ocistiGreske();
+    let ok = true;
+
+    const firstName = imeEl.value.trim();
+    const lastName = prezimeEl.value.trim();
+    const orcidNormalized = normalizeOrcid(orcidEl.value);
+
+    if (!firstName) {
+      postaviGreskuPolja(imeEl, greskaImeEl, "Ime je obavezno.");
+      ok = false;
+    } else if (firstName.length > 100) {
+      postaviGreskuPolja(
+        imeEl,
+        greskaImeEl,
+        "Ime može imati najviše 100 znakova.",
       );
-      return;
+      ok = false;
     }
 
-    spremljeno = await res.json();
-    popuniFormu(spremljeno);
-    polje.disabled = false;
-  } catch (err) {
-    console.error("Greška pri učitavanju profila:", err);
-    prikaziPoruku("Došlo je do mrežne greške pri učitavanju profila.", "error");
-  }
-}
+    if (!lastName) {
+      postaviGreskuPolja(prezimeEl, greskaPrezimeEl, "Prezime je obavezno.");
+      ok = false;
+    } else if (lastName.length > 100) {
+      postaviGreskuPolja(
+        prezimeEl,
+        greskaPrezimeEl,
+        "Prezime može imati najviše 100 znakova.",
+      );
+      ok = false;
+    }
 
-// ---------- validacija i spremanje ----------
+    if (orcidNormalized && !ORCID_RE.test(orcidNormalized)) {
+      postaviGreskuPolja(
+        orcidEl,
+        greskaOrcidEl,
+        "ORCID mora biti u formatu 0000-0000-0000-0000 (zadnja znamenka može biti X).",
+      );
+      ok = false;
+    }
 
-function validiraj() {
-  let ok = true;
-
-  const ime = inIme.value.trim();
-  const prezime = inPrezime.value.trim();
-  const orcid = normalizirajOrcid(inOrcid.value);
-
-  postaviGresku(inIme, "greskaIme", ime ? "" : "Ime je obavezno.");
-  postaviGresku(
-    inPrezime,
-    "greskaPrezime",
-    prezime ? "" : "Prezime je obavezno.",
-  );
-  if (!ime || !prezime) ok = false;
-
-  if (orcid && !ORCID_RE.test(orcid)) {
-    postaviGresku(
-      inOrcid,
-      "greskaOrcid",
-      "Neispravan ORCID. Očekivani format: 0000-0000-0000-0000.",
-    );
-    ok = false;
-  } else {
-    postaviGresku(inOrcid, "greskaOrcid", "");
+    return ok;
   }
 
-  return ok;
-}
-
-forma.addEventListener("submit", async function (e) {
-  e.preventDefault();
-  sakrijPoruku();
-
-  // dovrši upisani, ali još nedodani pojam
-  dodajKljucnu(inEkspertiza.value);
-  inEkspertiza.value = "";
-
-  if (!validiraj()) return;
-
-  const tijelo = {
-    firstName: inIme.value.trim(),
-    lastName: inPrezime.value.trim(),
-    institution: inUstanova.value.trim(),
-    orcidId: normalizirajOrcid(inOrcid.value),
-    expertise: kljucneRijeci,
-  };
-
-  polje.disabled = true;
-  try {
-    const res = await fetch("/api/me", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(tijelo),
-    });
-
-    let data = {};
+  async function loadProfile() {
+    sakrijPoruku();
     try {
-      data = await res.json();
-    } catch (err) {
-      console.error("Server nije vratio JSON:", err);
+      const res = await fetch("/api/me", { credentials: "same-origin" });
+      if (res.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        prikaziPoruku("error", data.error || "Greška pri učitavanju profila.");
+        return;
+      }
+      fillForm(data);
+      fieldset.disabled = false;
+    } catch {
+      prikaziPoruku("error", "Nije moguće dohvatiti podatke profila.");
     }
-
-    if (res.status === 401) {
-      window.location.href = "/login";
-      return;
-    }
-
-    if (!res.ok) {
-      prikaziPoruku(
-        data.error || "Spremanje nije uspjelo (" + res.status + ").",
-        "error",
-      );
-      return;
-    }
-
-    spremljeno = data;
-    popuniFormu(spremljeno);
-    osvjeziSidebar(spremljeno);
-    prikaziPoruku("Profil je uspješno spremljen.", "success");
-  } catch (err) {
-    console.error("Greška pri spremanju profila:", err);
-    prikaziPoruku("Došlo je do mrežne greške pri spremanju.", "error");
-  } finally {
-    polje.disabled = false;
   }
-});
 
-document.getElementById("odustani").addEventListener("click", function () {
-  if (!spremljeno) return;
-  sakrijPoruku();
-  inEkspertiza.value = "";
-  popuniFormu(spremljeno);
-});
+  chipsInput.addEventListener("click", () => ekspertizaUnos.focus());
 
-ucitaj();
+  ekspertizaUnos.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      addExpertiseFromInput();
+    } else if (
+      e.key === "Backspace" &&
+      !ekspertizaUnos.value &&
+      expertise.length > 0
+    ) {
+      expertise.pop();
+      renderChips();
+    }
+  });
+
+  ekspertizaUnos.addEventListener("blur", addExpertiseFromInput);
+
+  imeEl.addEventListener("input", () => {
+    postaviGreskuPolja(imeEl, greskaImeEl, "");
+    sakrijPoruku();
+  });
+  prezimeEl.addEventListener("input", () => {
+    postaviGreskuPolja(prezimeEl, greskaPrezimeEl, "");
+    sakrijPoruku();
+  });
+  orcidEl.addEventListener("input", () => {
+    postaviGreskuPolja(orcidEl, greskaOrcidEl, "");
+    sakrijPoruku();
+  });
+
+  odustaniBtn.addEventListener("click", () => {
+    if (initialProfile) {
+      fillForm(initialProfile);
+      sakrijPoruku();
+    }
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    sakrijPoruku();
+
+    if (ekspertizaUnos.value.trim()) {
+      addExpertiseFromInput();
+    }
+
+    if (!validirajFormu()) {
+      prikaziPoruku("error", "Provjerite označena polja prije spremanja.");
+      return;
+    }
+
+    const payload = {
+      firstName: imeEl.value.trim(),
+      lastName: prezimeEl.value.trim(),
+      institution: ustanovaEl.value.trim(),
+      orcidId: normalizeOrcid(orcidEl.value) || null,
+      expertise,
+    };
+
+    spremiBtn.disabled = true;
+    try {
+      const res = await fetch("/api/me", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        const msg = data.error || "Greška prilikom spremanja profila.";
+        const lower = msg.toLowerCase();
+        if (lower.includes("orcid")) {
+          postaviGreskuPolja(orcidEl, greskaOrcidEl, msg);
+        } else if (lower.includes("ime i prezime")) {
+          if (!imeEl.value.trim())
+            postaviGreskuPolja(imeEl, greskaImeEl, "Ime je obavezno.");
+          if (!prezimeEl.value.trim())
+            postaviGreskuPolja(
+              prezimeEl,
+              greskaPrezimeEl,
+              "Prezime je obavezno.",
+            );
+        } else if (lower.includes("ime")) {
+          postaviGreskuPolja(imeEl, greskaImeEl, msg);
+        } else if (lower.includes("prezime")) {
+          postaviGreskuPolja(prezimeEl, greskaPrezimeEl, msg);
+        }
+        prikaziPoruku("error", msg);
+        return;
+      }
+
+      fillForm(data);
+      prikaziPoruku("success", "Profil je uspješno ažuriran.");
+    } catch {
+      prikaziPoruku("error", "Greška u komunikaciji sa serverom.");
+    } finally {
+      spremiBtn.disabled = false;
+    }
+  });
+
+  loadProfile();
+})();

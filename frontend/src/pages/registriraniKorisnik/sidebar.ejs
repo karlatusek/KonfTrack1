@@ -24,6 +24,13 @@
       class="nav-link <%= aktivno === 'program' ? 'active' : '' %>"
       >Program konferencije</a
     >
+    <% if (korisnik.isAdmin) { %>
+    <a
+      href="/admin"
+      class="nav-link <%= aktivno === 'admin' ? 'active' : '' %>"
+      >Administracija</a
+    >
+    <% } %>
     <!-- <a href="/korisnik/kontakt" class="nav-link <%= aktivno === 'kontakt' ? 'active' : '' %>">Kontakt</a> -->
   </nav>
 
