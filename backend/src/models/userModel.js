@@ -15,6 +15,7 @@ function mapUser(user) {
     lastName: user.last_name,
     institution: user.institution || "",
     orcidId: user.orcid,
+    isAdmin: Boolean(user.is_admin),
     expertise: user.expertise
       ? user.expertise
           .split(",")
@@ -131,6 +132,8 @@ async function updateUser(id, data) {
       first_name: data.firstName,
       last_name: data.lastName,
       institution: data.institution,
+      // undefined = ne mijenjaj, null = ukloni ORCID
+      orcid: data.orcidId,
       expertise: data.expertise.join(", "),
     },
   });
