@@ -60,6 +60,10 @@ router.get("/orcid/callback", async (req, res) => {
     // Pronađi ili kreiraj korisnika
     const user = await userModel.findOrCreateOrcidUser(orcidId, firstName, lastName);
 
+    if (!user.isActive) {
+      return res.status(403).send("Vaš korisnički račun je deaktiviran.");
+    }
+
     // Kreiranje sesije
     req.session.regenerate((err) => {
       if (err) {

@@ -35,6 +35,7 @@ model conferences {
   users                 users?              @relation(fields: [chair_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_conferences_chair")
   papers                papers[]
   sections              sections[]
+  conference_roles      conference_roles[]
 }
 
 model email_templates {
@@ -198,4 +199,29 @@ model users {
   email_verified_at    DateTime?              @db.Timestamptz(6)
   created_at           DateTime               @default(now()) @db.Timestamptz(6)
   auth_tokens          auth_tokens[]
+  conference_roles     conference_roles[]      @relation("role_user")
+  assigned_roles       conference_roles[]      @relation("role_assigner")
+}
+
+enum ConferenceRole {
+  chair
+  reviewer
+  author
+}
+
+/// Uloge korisnika po konferenciji (F-003). Administrator je globalna uloga (users.is_admin).
+model conference_roles {
+  id            Int            @id @default(autoincrement())
+  user_id       Int
+  conference_id Int
+  role          ConferenceRole
+  assigned_by   Int?
+  created_at    DateTime       @default(now()) @db.Timestamptz(6)
+
+  users       users       @relation("role_user", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cr_users")
+  assigner    users?      @relation("role_assigner", fields: [assigned_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_cr_assigner")
+  conferences conferences @relation(fields: [conference_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_cr_conferences")
+
+  @@unique([user_id, conference_id, role])
+  @@index([conference_id])
 }

@@ -2,6 +2,7 @@ const userModel = require("../models/userModel");
 const mockSekcije = require("../data/mockSekcije");
 const { signToken } = require("../services/tokenService");
 const conferenceModel = require("../models/conferenceModel");
+const roleService = require("../services/roleService");
 
 // REGISTRACIJA
 exports.register = async (req, res) => {
@@ -70,6 +71,10 @@ exports.login = async (req, res) => {
       return res.status(401).send("Pogrešan e-mail ili lozinka.");
     }
 
+    if (!user.isActive) {
+      return res.status(403).send("Vaš korisnički račun je deaktiviran.");
+    }
+
     req.session.regenerate((error) => {
       if (error) {
         return res.status(500).send("Greška prilikom prijave.");
@@ -95,6 +100,7 @@ async function dohvatiKorisnika(req) {
     ustanova: user.institution || "",
     email: user.email || "",
     orcidId: user.orcidId || null,
+    isAdmin: user.isAdmin,
   };
 }
 
@@ -197,6 +203,10 @@ exports.token = async (req, res) => {
     return res.status(401).json({ error: "Pogrešan e-mail ili lozinka." });
   }
 
+  if (!user.isActive) {
+    return res.status(403).json({ error: "Korisnički račun je deaktiviran." });
+  }
+
   res.json({
     access_token: signToken(user),
     token_type: "Bearer",
@@ -224,7 +234,8 @@ exports.me = async (req, res) => {
   const user = await userModel.findUserById(req.userId);
   if (!user) return res.status(404).json({ error: "Korisnik nije pronađen." });
 
-  res.json(profilJson(user));
+  const roles = await roleService.getUserRoles(user.id);
+  res.json({ ...profilJson(user), roles });
 };
 
 // STRANICA PROFILA (/korisnik/profil)

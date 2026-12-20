@@ -16,6 +16,7 @@ function mapUser(user) {
     institution: user.institution || "",
     orcidId: user.orcid,
     isAdmin: Boolean(user.is_admin),
+    isActive: user.is_active !== false,
     expertise: user.expertise
       ? user.expertise
           .split(",")
