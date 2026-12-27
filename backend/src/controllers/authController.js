@@ -101,6 +101,7 @@ async function dohvatiKorisnika(req) {
     email: user.email || "",
     orcidId: user.orcidId || null,
     isAdmin: user.isAdmin,
+    isChair: await roleService.isChairOfAnyConference(user.id),
   };
 }
 

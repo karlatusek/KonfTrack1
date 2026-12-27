@@ -38,6 +38,11 @@ exports.assign = async (req, res) => {
     if (!roleService.CONFERENCE_ROLES.includes(role)) {
       return res.status(400).json({ error: "Nepoznata uloga." });
     }
+    // Recenzenti se pozivaju pozivnicom (POST /api/conferences/:id/invitations),
+    // a ulogu dobivaju tek kad pozivnicu prihvate
+    if (role === "reviewer") {
+      return res.status(400).json({ error: "Recenzenta treba pozvati pozivnicom." });
+    }
     // Predsjednika imenuje samo administrator
     if (role === "chair" && !req.user.isAdmin) {
       return res
@@ -110,6 +115,11 @@ exports.revoke = async (req, res) => {
 
     await prisma.$transaction(async (tx) => {
       await tx.conference_roles.delete({ where: { id: roleId } });
+      if (record.role === "reviewer") {
+        await tx.committee_members.deleteMany({
+          where: { conference_id: req.conferenceId, user_id: record.user_id },
+        });
+      }
       if (record.role === "chair") {
         await tx.conferences.updateMany({
           where: { id: req.conferenceId, chair_id: record.user_id },

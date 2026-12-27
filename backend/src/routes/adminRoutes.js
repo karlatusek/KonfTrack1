@@ -4,7 +4,7 @@ const router = express.Router();
 const adminController = require("../controllers/adminController");
 const requireLogin = require("../middleware/authMiddleware");
 const userModel = require("../models/userModel");
-const { requireAdmin, requireAnyChair } = require("../middleware/roleMiddleware");
+const { requireAdmin } = require("../middleware/roleMiddleware");
 
 // Stranice
 router.get("/admin", requireLogin, requireAdmin, async (req, res) => {
@@ -19,7 +19,6 @@ router.get("/admin", requireLogin, requireAdmin, async (req, res) => {
     aktivno: "admin",
   });
 });
-router.get("/ppo", requireLogin, requireAnyChair, (req, res) => res.render("ppo"));
 
 /**
  * @openapi
