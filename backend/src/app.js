@@ -10,6 +10,7 @@ const orcidRoutes = require("./routes/orcidRoutes");
 const paperRoutes = require("./routes/paperRoutes");
 const conferenceRoutes = require("./routes/conferenceRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const committeeRoutes = require("./routes/committeeRoutes");
 
 const app = express();
 
@@ -84,6 +85,7 @@ app.use("/auth", orcidRoutes);
 app.use("/api/papers", paperRoutes);
 app.use("/api/conferences", conferenceRoutes);
 app.use("/", adminRoutes);
+app.use("/", committeeRoutes);
 // Rute za radove
 //app.use("/auth", paperRoutes);
 // Pokretanje servera

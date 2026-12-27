@@ -1,0 +1,24 @@
+<%- include('registriraniKorisnik/head', { naslov: 'Pozivnice' }) %>
+<%- include('registriraniKorisnik/sidebar', { aktivno: 'pozivnice' }) %>
+
+<header class="page-header">
+  <h1>Pozivnice</h1>
+  <p>Pozivi za recenziranje na konferencijama. Prihvaćanjem postajete recenzent na toj konferenciji.</p>
+</header>
+
+<div id="poruka" role="status"></div>
+
+<section class="card">
+  <div class="card-head"><h3>Moje pozivnice</h3></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Konferencija</th><th>Mjesto</th><th>Stanje</th><th></th></tr>
+      </thead>
+      <tbody id="pozivniceTijelo"></tbody>
+    </table>
+  </div>
+</section>
+
+<script src="/pozivnice.js" defer></script>
+<%- include('registriraniKorisnik/footer') %>
