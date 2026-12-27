@@ -24,6 +24,18 @@
       class="nav-link <%= aktivno === 'program' ? 'active' : '' %>"
       >Program konferencije</a
     >
+    <a
+      href="/korisnik/pozivnice"
+      class="nav-link <%= aktivno === 'pozivnice' ? 'active' : '' %>"
+      >Pozivnice</a
+    >
+    <% if (korisnik.isAdmin || korisnik.isChair) { %>
+    <a
+      href="/ppo"
+      class="nav-link <%= aktivno === 'ppo' ? 'active' : '' %>"
+      >Programski odbor</a
+    >
+    <% } %>
     <% if (korisnik.isAdmin) { %>
     <a
       href="/admin"
