@@ -1,0 +1,60 @@
+<%- include('registriraniKorisnik/head', { naslov: 'Konferencije' }) %>
+<%- include('registriraniKorisnik/sidebar', { aktivno: 'admin-konferencije' }) %>
+
+<header class="page-header">
+  <h1>Konferencije</h1>
+  <p>Odobravanje novih konferencija i imenovanje predsjednika programskog odbora.</p>
+</header>
+
+<div id="poruka" role="status"></div>
+
+<section class="card" style="margin-bottom: 20px">
+  <div class="card-head"><h3>Nova konferencija</h3></div>
+  <div class="grid grid-2-1">
+    <div class="field">
+      <label for="novaNaziv">Naziv</label>
+      <input id="novaNaziv" type="text" maxlength="250" placeholder="Npr. Konferencija o strojnom učenju 2027.">
+    </div>
+    <div class="field">
+      <label for="novaMjesto">Mjesto</label>
+      <input id="novaMjesto" type="text" maxlength="250" placeholder="Zagreb">
+    </div>
+  </div>
+  <div class="form-actions">
+    <button id="dodajGumb" type="button" class="btn btn-primary">Dodaj konferenciju</button>
+  </div>
+  <p class="muted" style="margin-top: 8px">Nova konferencija je na čekanju dok je ne odobrite.</p>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h3>Sve konferencije</h3>
+    <div class="filters">
+      <select id="filterStatus" aria-label="Filtar statusa">
+        <option value="">Svi statusi</option>
+        <option value="pending">Na čekanju</option>
+        <option value="approved">Odobrene</option>
+        <option value="rejected">Odbijene</option>
+        <option value="published">Objavljene</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Naziv</th>
+          <th>Mjesto</th>
+          <th>Predsjednik</th>
+          <th>Stanje</th>
+          <th>Imenuj predsjednika</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="konferencijeTijelo"></tbody>
+    </table>
+  </div>
+</section>
+
+<script src="/admin-konferencije.js" defer></script>
+<%- include('registriraniKorisnik/footer') %>
